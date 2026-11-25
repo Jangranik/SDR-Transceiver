@@ -26,3 +26,19 @@ def demapper(mapped_symbols):
     demapped = np.column_stack((first_bit, second_bit))
     demapped_bits = demapped.flatten()
     return demapped_bits
+
+def fractional_delay(waveform, tau):
+    n = len(waveform)
+    x = np.fft.fft(waveform)
+    f = np.fft.fftfreq(n)
+    rotation = np.exp(-2j * np.pi * f * tau)
+    x *= rotation
+    return np.fft.ifft(x)
+
+def interpolator(waveform, position):
+    whole = int(np.floor(position))
+    fraction = position - whole
+
+    signal_value = (1 - fraction) * waveform[whole] + fraction * waveform[whole + 1]
+    return signal_value
+    
