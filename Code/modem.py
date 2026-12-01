@@ -63,5 +63,13 @@ def gardner_timing_loop(mf, Kp, Ki, samples_per_symbol, t, symbol_count):
 
     return np.array(recovered_symbols), np.array(timing_offsets)
 
-
+def add_noise(signal, ebn0_db, rng):
+    Ebn0_lin = 10 ** (ebn0_db / 10)
+    variance = 1 / (2 * Ebn0_lin)
+    stdev = np.sqrt(variance / 2)
     
+    real_noise = stdev * rng.standard_normal(signal.size)
+    imaginary_noise = stdev * rng.standard_normal(signal.size)
+    noise = real_noise + 1j * imaginary_noise
+
+    return signal + noise
