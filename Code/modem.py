@@ -73,3 +73,29 @@ def add_noise(signal, ebn0_db, rng):
     noise = real_noise + 1j * imaginary_noise
 
     return signal + noise
+
+def add_rotation(signal, f_offset, phi0):
+    n = np.arange(len(signal))
+    rotation = np.exp(1j * (2 * np.pi * f_offset * n + np.radians(phi0)))
+    
+    return signal * rotation
+
+def costas_error(symbols):
+    return np.sign(symbols.real) * symbols.imag - np.sign(symbols.imag) * symbols.real
+
+def costas_loop(symbols, Kp, Ki):
+    theta = 0
+    integrator = 0
+    recovered_symbols = []
+    theta_values = []
+    
+    for s in symbols:
+        recovered_symbol = s * np.exp(-1j * theta)
+        error = costas_error(recovered_symbol)
+        integrator += Ki * error
+        theta += Kp * error + integrator
+
+        recovered_symbols.append(recovered_symbol)
+        theta_values.append(theta)
+
+    return np.array(recovered_symbols), np.array(theta_values)
