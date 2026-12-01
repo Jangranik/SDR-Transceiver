@@ -41,4 +41,27 @@ def interpolator(waveform, position):
 
     signal_value = (1 - fraction) * waveform[whole] + fraction * waveform[whole + 1]
     return signal_value
+
+def gardner_timing_loop(mf, Kp, Ki, samples_per_symbol, t, symbol_count):
+    t0 = t
+    prev_on = interpolator(mf, t-samples_per_symbol)
+    integrator = 0 
+    recovered_symbols = []
+    timing_offsets = []
+
+    for k in range(symbol_count): 
+        on = interpolator(mf, t)
+        mid = interpolator(mf, t - samples_per_symbol / 2)
+        error = np.real(np.conj(mid) * (on - prev_on))
+        integrator += Ki * error
+        correction = Kp * error + integrator
+        t += samples_per_symbol - correction
+        recovered_symbols.append(on)
+        timing_offset = t - t0 - (k + 1) * samples_per_symbol
+        timing_offsets.append(timing_offset)
+        prev_on = on
+
+    return np.array(recovered_symbols), np.array(timing_offsets)
+
+
     
