@@ -27,12 +27,12 @@ A complete QPSK digital radio modem written from scratch in Python/NumPy: pulse 
 | Receiver filter | Matched filter (same RRC taps) |
 | Channel model | AWGN, scaled by $E_b/N_0$ |
 
-**Pulse shaping.** Each symbol is upsampled and shaped by an RRC filter. The receiver applies the same filter, so the combined response is a raised cosine, which has zero intersymbol interference at the sampling instants and maximizes SNR at the decision point. The RRC filter was built directly from its closed-form expression, including the two special cases where the formula divides by zero ($t = 0$ and $|t| = 1/4\beta$). Convolving the filter with itself leaves residual ISI of about 0.006 at neighboring symbol instants, from truncating the filter to 10 symbols.
+**Pulse shaping.** Each symbol is upsampled and shaped by an RRC filter. The receiver applies the same filter, so the combined response is a raised cosine, which has zero intersymbol interference at the sampling instants and maximizes SNR at the decision point. The RRC filter was built directly from its closed-form expression, including the two special cases where the formula divides by zero ($t = 0$ and $|t| = 1/(4\beta)$). Convolving the filter with itself leaves residual ISI of about 0.006 at neighboring symbol instants, from truncating the filter to 10 symbols.
 
 ![Eye diagrams](figures/eye_diagrams.png)
 *Noiseless eye diagrams. Left: transmit filter only, which isn't zero-ISI on its own. Right: after the matched filter, every trace passes through the same two levels at the sampling instants (zero ISI).*
 
-**BER vs. theory.** With perfect synchronization, simulated BER matches the theoretical QPSK curve, $P_b = \tfrac{1}{2}\,\mathrm{erfc}\!\left(\sqrt{E_b/N_0}\right)$:
+**BER vs. theory.** With perfect synchronization, simulated BER matches the theoretical QPSK curve, $`P_b = \tfrac{1}{2}\,\mathrm{erfc}\!\left(\sqrt{E_b/N_0}\right)`$
 
 | $E_b/N_0$ (dB) | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -61,7 +61,9 @@ Fractional delays were generated with an FFT-based phase ramp (Fourier shift the
 
 **The detector.** The Gardner timing error detector uses one on-time sample and one midpoint sample per symbol:
 
-$$e_k = \mathrm{Re}\left\{ y^*_{k-1/2}\,\left(y_k - y_{k-1}\right) \right\}$$
+```math
+e_k = \mathrm{Re}\left\lbrace y^{\ast}_{k-1/2}\,\left(y_k - y_{k-1}\right) \right\rbrace
+```
 
 It needs no knowledge of the data and is insensitive to carrier phase, so it can run before carrier recovery. Its measured S-curve crosses zero at the correct timing with a slope of about $-0.13$ per sample, peaks at about $\pm 0.17$ at $\pm 2$ samples, and has an unstable zero crossing at half a symbol.
 
@@ -91,7 +93,7 @@ Lock time scales as $1/K_p$ and jitter roughly as $\sqrt{K_p}$, as expected for 
 | 0.005 | 0.10 | 0.31 | 2.87e-3 |
 | 0.01 | 0.11 | 0.43 | 3.16e-3 |
 
-A proportional-only loop must sit behind a moving target to generate a steady correction; the integrator learns the drift rate and removes that lag. Raising $K_i$ further didn't reduce the remaining ~0.1-sample bias but did add jitter, so the final settings are **$K_p = 0.1$, $K_i = 0.005$**. (The true offset used as the reference includes the drift that builds up across the transmit filter delay, so the lag isn't overstated.)
+A proportional-only loop must sit behind a moving target to generate a steady correction; the integrator learns the drift rate and removes that lag. Raising $K_i$ further didn't reduce the remaining ~0.1-sample bias but did add jitter, so the final timing settings are $K_p = 0.1$ and $K_i = 0.005$. (The true offset used as the reference includes the drift that builds up across the transmit filter delay, so the lag isn't overstated.)
 
 ![Drift tracking](figures/drift_tracking.png)
 
@@ -112,9 +114,11 @@ A proportional-only loop must sit behind a moving target to generate a steady co
 
 **The detector.** For QPSK, the Costas error is
 
-$$e = \mathrm{sgn}(I)\,Q - \mathrm{sgn}(Q)\,I$$
+```math
+e = \mathrm{sgn}(I)\,Q - \mathrm{sgn}(Q)\,I
+```
 
-Its measured S-curve closely follows $0.43 \sin(4\theta)$: zero at the correct phase and stable lock points every 90°. Near lock the measured slope is about 1.3 per radian, below the 1.7 a pure sine would give, because noise flattens the curve where decisions are uncertain. That 90° periodicity is the inherent QPSK phase ambiguity.
+Its measured S-curve closely follows $0.43 \sin(4\theta)$: zero at the correct phase and stable lock points every 90°. That 90° periodicity is the inherent QPSK phase ambiguity. Near lock the measured slope is about 1.3 per radian, below the 1.7 a pure sine would give, because noise flattens the curve where decisions are uncertain. 
 
 ![Costas S-curve](figures/costas_s_curve.png)
 
@@ -131,7 +135,7 @@ Its measured S-curve closely follows $0.43 \sin(4\theta)$: zero at the correct p
 | $10^{-4}$ | 0 | 7.37° | 4.69e-3 |
 | $10^{-4}$ | 0.0005 | 0.03° | 3.18e-3 |
 
-The proportional-only lag scaled tenfold with a tenfold offset, as predicted, and the integrator removed it. Final carrier settings: **$K_p = 0.03$, $K_i = 0.0005$**.
+The proportional-only lag scaled tenfold with a tenfold offset, as predicted, and the integrator removed it. Final carrier settings: $K_p = 0.03$ and $K_i = 0.0005$.
 
 ![Costas frequency tracking](figures/costas_frequency_tracking.png)
 
@@ -148,7 +152,7 @@ The proportional-only lag scaled tenfold with a tenfold offset, as predicted, an
 **QPSK over real hardware.** I transmitted 1,000 QPSK symbols in cyclic mode (with the filter tail folded back onto the start so the loop is seamless) and processed a captured buffer offline. Synchronization was done with block (non-loop) methods:
 
 1. **Timing:** matched-filter, then pick the sampling offset (of 8) with the highest average power (offset 3).
-2. **Phase:** 4th-power estimator, $\hat\theta = \tfrac{1}{4}\angle\left(-\sum_k y_k^4\right)$, which strips the QPSK data (estimated rotation 37.8°).
+2. **Phase:** 4th-power estimator, $`\hat\theta = \tfrac{1}{4}\angle\left(-\sum_k y_k^4\right)`$, which strips the QPSK data (estimated rotation 37.8°).
 3. **Frame start and 90° ambiguity:** correlate against the transmitted symbols over all cyclic shifts. The correct shift (635) produced a peak of 999.4 (out of a possible 1,000) against a background around 30, and the peak's angle (90.05°) resolved the quarter-turn ambiguity.
 
 **Result: 0 bit errors out of 2,000.** The tight clusters show some I/Q imbalance but a high SNR.
