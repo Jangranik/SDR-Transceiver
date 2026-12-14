@@ -32,7 +32,7 @@ A complete QPSK digital radio modem written from scratch in Python/NumPy: pulse 
 ![Eye diagrams](figures/eye_diagrams.png)
 *Noiseless eye diagrams. Left: transmit filter only, which isn't zero-ISI on its own. Right: after the matched filter, every trace passes through the same two levels at the sampling instants (zero ISI).*
 
-**BER vs. theory.** With perfect synchronization, simulated BER matches the theoretical QPSK curve, $`P_b = \tfrac{1}{2}\,\mathrm{erfc}\!\left(\sqrt{E_b/N_0}\right)`$
+**BER vs. theory.** With perfect synchronization, simulated BER matches the theoretical QPSK curve, $`P_b = \tfrac{1}{2}\,\mathrm{erfc}\!\left(\sqrt{E_b/N_0}\right)`$:
 
 | $E_b/N_0$ (dB) | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
